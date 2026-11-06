@@ -126,95 +126,66 @@
     .cube-scene {
       position: absolute;
       left: clamp(24px, 5vw, 76px);
-      top: calc(50% + 20px - 76 * var(--u)); /* artwork's visual centre sits ~76u below its box centre; align it with the text block */
+      top: calc(50% + 20px); /* real 3D, centred on its own box: align with the text block */
       --u: var(--u-fluid); /* every size below is a multiple of --u, so changing it rescales the whole object */
+      --S: calc(74 * var(--u)); /* edge length of one small cube */
       width: calc(360 * var(--u));
       height: calc(300 * var(--u));
       pointer-events: auto;
       z-index: 0;
-      transform: translateY(-50%) skewY(-20deg);
-      transform-origin: center center;
-      transform-style: preserve-3d;
-      animation: none;
-      transition: transform 180ms ease-out;
+      transform: translateY(-50%);
+      perspective: calc(1900 * var(--u));
+      perspective-origin: 50% 50%;
       will-change: transform;
       filter: drop-shadow(0 calc(22 * var(--u)) calc(24 * var(--u)) rgba(0,0,0,.28));
     }
-    .cube-scene .cube {
+    /* the whole 27-cube object turns as one; the viewpoint shows the front, left and top faces */
+    .cube-scene .cube-rig {
       position: absolute;
       left: 50%;
       top: 50%;
-      z-index: 2;
-      transform: translate(-50%, -50%);
+      width: 0;
+      height: 0;
       transform-style: preserve-3d;
+      transform: rotateX(-27deg) rotateY(37deg);
     }
-    .cube-scene .cube:nth-child(2) {
-      z-index: 1;
-      translate: calc(-60 * var(--u)) calc(-60 * var(--u));
+    /* one small cube: its grid slot (--gx/--gy/--gz in -1..1) plus an optional pull-out (--ox/--oy/--oz, in cube lengths) */
+    .cube-scene .cubie {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+      transform: translate3d(
+        calc((var(--gx) + var(--ox, 0)) * var(--S)),
+        calc((var(--gy) + var(--oy, 0)) * var(--S)),
+        calc((var(--gz) + var(--oz, 0)) * var(--S)));
     }
-    .cube-scene .cube:nth-child(3) {
-      z-index: 3;
-      translate: calc(60 * var(--u)) calc(60 * var(--u));
-    }
-
-    /* Each individual block bounces briefly when clicked or tapped. */
-    .cube-scene span.is-bouncing {
-      animation: cube-block-bounce 420ms cubic-bezier(.2,.8,.3,1);
-    }
+    .cube-scene .cubie .b { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+    /* Each individual small cube bounces briefly when clicked or tapped. */
+    .cube-scene .cubie.is-bouncing .b { animation: cube-block-bounce 420ms cubic-bezier(.2,.8,.3,1); }
     @keyframes cube-block-bounce {
       0%, 100% { transform: translateY(0) scale(1); }
       35% { transform: translateY(calc(-9 * var(--u))) scale(1.06); }
       65% { transform: translateY(calc(2 * var(--u))) scale(.98); }
     }
-    .cube-scene .cube > div {
+    .cube-scene .f {
       position: absolute;
-      display: flex;
-      flex-direction: column;
-      gap: calc(30 * var(--u));
-      translate: calc(-70 * var(--u) * var(--x)) calc(-60 * var(--u) * var(--y));
-    }
-    .cube-scene span {
-      position: relative;
-      display: inline-block;
-      width: calc(50 * var(--u));
-      height: calc(50 * var(--u));
-      flex: 0 0 calc(50 * var(--u));
-      background: #96999d; /* front face (was #c5c9cf) */
-      z-index: calc(1 * var(--i));
+      left: calc(var(--S) / -2);
+      top: calc(var(--S) / -2);
+      width: var(--S);
+      height: var(--S);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      box-shadow: inset 0 0 0 calc(1.5 * var(--u)) rgba(8,9,11,.55); /* thin seam between the small cubes */
       transition: background 0.18s;
     }
-    .cube-scene span::before,
-    .cube-scene span::after {
-      content: "";
-      position: absolute;
-      transition: background 0.18s;
-    }
-    .cube-scene span::before {
-      left: calc(-40 * var(--u));
-      width: calc(40 * var(--u) + .75px); /* .75px overlap hides anti-aliasing seams at fractional scales */
-      height: 100%;
-      background: #848990; /* side face (was #aeb4bd) */
-      transform-origin: right;
-      transform: skewY(45deg);
-    }
-    .cube-scene span::after {
-      top: calc(-40 * var(--u));
-      left: 0;
-      width: 100%;
-      height: calc(40 * var(--u) + .75px);
-      background: #a4a7ac; /* top face (was #d8dce2) */
-      transform-origin: bottom;
-      transform: skewX(45deg);
-    }
-    .cube-scene span:hover {
-      transition: background 0s;
-      background: #252a30;
-    }
-    .cube-scene span:hover::before,
-    .cube-scene span:hover::after {
-      transition: background 0s;
-      background: #252a30;
-    }
+    .cube-scene .f.fr { background: #96999d; transform: translateZ(calc(var(--S) / 2)); }                    /* front */
+    .cube-scene .f.lf { background: #848990; transform: rotateY(-90deg) translateZ(calc(var(--S) / 2)); }  /* left  */
+    .cube-scene .f.tp { background: #a4a7ac; transform: rotateX(90deg) translateZ(calc(var(--S) / 2)); }   /* top   */
+    .cube-scene .f.rt { background: #8c9096; transform: rotateY(90deg) translateZ(calc(var(--S) / 2)); }   /* right */
+    .cube-scene .f.bt { background: #6f747b; transform: rotateX(-90deg) translateZ(calc(var(--S) / 2)); }  /* bottom */
+    .cube-scene .f.bk { background: #7a7f86; transform: rotateY(180deg) translateZ(calc(var(--S) / 2)); }  /* back  */
+    .cube-scene .cubie:hover .f { transition: background 0s; background: #252a30; }
     :focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
     .skip-link {
       position: fixed; top: 8px; left: 8px; z-index: 10000;
@@ -225,10 +196,7 @@
     }
     .skip-link:focus { transform: none; }
     @media (prefers-reduced-motion: reduce) {
-      .cube-scene { animation: none; transition: none; }
-      .cube-scene span,
-      .cube-scene span::before,
-      .cube-scene span::after { transition: none; }
+      .cube-scene .f { transition: none; }
     }
     .hero-content {
       position: relative;
@@ -467,7 +435,7 @@
         /* fit between the left edge and the text column (text starts at 46vw - 24px) */
         --u: min(var(--u-fluid), clamp(.45px, calc((46vw - 48px) / 360), 1px));
         left: 12px;
-        top: calc(50% + 23px - 76 * var(--u));
+        top: calc(50% + 23px);
       }
       .hero-content { width: 54%; align-items: center; text-align: center; }
       .hero-title { font-size: clamp(2.2rem, 6vw, 3.8rem); }
@@ -561,12 +529,12 @@
         width: calc(360 * var(--u));
         max-width: none;
         height: calc(300 * var(--u));
-        /* the skewed artwork hangs ~124u below its box; reserve that space so it never touches the text */
-        margin: 0 auto calc(150 * var(--u));
+        /* the cube is centred inside its box, so only a little breathing room is needed above the text */
+        margin: 0 auto calc(10 * var(--u));
         left: auto;
         top: auto;
         opacity: 1;
-        transform: skewY(-20deg);
+        transform: none;
         transform-origin: center center;
       }
       .hero-content {
@@ -600,8 +568,8 @@
         position: absolute;
         left: 12px;
         /* artwork's visual centre sits ~76u below its box centre; offset it, and centre in the padded hero area */
-        top: calc(50% + 22px - 76 * var(--u));
-        transform: translateY(-50%) skewY(-20deg);
+        top: calc(50% + 22px);
+        transform: translateY(-50%);
       }
       .hero-content {
         width: 52%;
@@ -626,8 +594,8 @@
       .cube-scene {
         --u: clamp(.4px, min(var(--u-fluid), calc((48vw - 36px) / 360), calc((100svh - 100px) / 396)), 1px);
         left: 6px;
-        top: calc(50% + 24px - 76 * var(--u));
-        transform: translateY(-50%) skewY(-20deg);
+        top: calc(50% + 24px);
+        transform: translateY(-50%);
       }
       .hero-content { width: 52%; margin-left: auto; align-items: center; text-align: center; }
       .hero-title { font-size: clamp(1.8rem, 5vw, 2.6rem); }
@@ -654,9 +622,7 @@
     .ext-preview, .support { padding-top: clamp(56px, 8vw, 80px); padding-bottom: clamp(56px, 8vw, 80px); }
 
     /* tap feedback for the cube (hover does nothing on touch) */
-    .cube-scene span:active,
-    .cube-scene span:active::before,
-    .cube-scene span:active::after { background: #252a30; transition: background 0s; }
+    .cube-scene .cubie:active .f { background: #252a30; transition: background 0s; }
 
     @media (max-width: 860px) {
       .nav-link {
@@ -668,7 +634,7 @@
     @media (max-width: 560px) and (orientation: portrait) {
       .hero-description p:last-child { display: none; }
     }
-    /* phones: no filter on 27 skewed blocks (cheaper to paint); soften with opacity instead */
+    /* phones: no filter on 27 blocks (cheaper to paint) */
     @media (max-width: 560px), (hover: none) {
       .cube-scene { filter: none; }
     }
@@ -685,7 +651,7 @@
       .hero { padding-top: 108px; }
       .cube-scene {
         --u: clamp(.4px, min(var(--u-fluid), calc((48vw - 36px) / 360), calc((100svh - 140px) / 396)), 1px);
-        top: calc(50% + 42px - 76 * var(--u));
+        top: calc(50% + 42px);
       }
     }
 
@@ -694,7 +660,7 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .hero-tag, .hero-title, .hero-sub, .hero-description, .hero-cta { animation: none; opacity: 1; transform: none; }
-      .cube-scene span.is-bouncing { animation: none; }
+      .cube-scene .cubie.is-bouncing .b { animation: none; }
       .reveal { opacity: 1; transform: none; transition: none; }
     }
   </style>
@@ -717,21 +683,35 @@
   <!-- Hero -->
   <section class="hero">
 <div class="cube-scene" role="presentation" aria-hidden="true">
-      <div class="cube">
-        <div style="--x:-1;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-        <div style="--x:0;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-        <div style="--x:1;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-      </div>
-      <div class="cube">
-        <div style="--x:-1;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-        <div style="--x:0;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-        <div style="--x:1;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-      </div>
-      <div class="cube">
-        <div style="--x:-1;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-        <div style="--x:0;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-        <div style="--x:1;--y:0;"><span style="--i:3"></span><span style="--i:2"></span><span style="--i:1"></span></div>
-      </div>
+    <div class="cube-rig">
+      <div class="cubie" style="--gx:-1;--gy:-1;--gz:-1;--ox:-0.25"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:-1;--gz:-1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:-1;--gz:-1;--oy:-0.35"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:0;--gz:-1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:0;--gz:-1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:0;--gz:-1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:1;--gz:-1;--ox:-0.3"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:1;--gz:-1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:1;--gz:-1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:-1;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:-1;--gz:0;--oy:-0.3"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:-1;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:0;--gz:0;--ox:-0.35"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:0;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:0;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:1;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:1;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:1;--gz:0"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:-1;--gz:1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:-1;--gz:1;--oz:0.25"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:-1;--gz:1;--oy:-0.25"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:0;--gz:1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:0;--gz:1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:0;--gz:1;--oz:0.35"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:-1;--gy:1;--gz:1;--oz:0.3"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:0;--gy:1;--gz:1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+      <div class="cubie" style="--gx:1;--gy:1;--gz:1"><div class="b"><i class="f fr"></i><i class="f lf"></i><i class="f tp"></i><i class="f rt"></i><i class="f bt"></i><i class="f bk"></i></div></div>
+    </div>
     </div>    <div class="hero-content">
       <h1 class="hero-title">Aivorin</h1>
       <p class="hero-sub">We build the tools, you build the rest.</p>
@@ -782,7 +762,7 @@
     }, { passive: true });
 
     // Bounce only the individual cube block that was clicked or tapped.
-    document.querySelectorAll('.cube-scene span').forEach(block => {
+    document.querySelectorAll('.cube-scene .cubie').forEach(block => {
       block.addEventListener('click', () => {
         block.classList.remove('is-bouncing');
         void block.offsetWidth;
